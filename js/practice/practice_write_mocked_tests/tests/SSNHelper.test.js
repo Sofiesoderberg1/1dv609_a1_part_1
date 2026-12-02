@@ -1,68 +1,65 @@
-import { SSNHelper } from '../src/correct/SSNHelper'; 
+import { SSNHelper } from '../src/correct/SSNHelper.js';
 
+describe('SSNHelper', () => {
+    let helper;
 
+    beforeEach(() => {
+        helper = new SSNHelper();
+    });
 
-describe('SSNHelpe Tests', () => {
+    test('accepts an SSN with exactly 11 characters', () => {
+        expect(helper.isCorrectLength('900101-1234')).toBe(true);
+    });
 
-    test('should return true when SSN has 11 characters', () => {
-    const helper = new SSNHelper();
+    test('rejects an SSN that is too short', () => {
+        expect(helper.isCorrectLength('12345')).toBe(false);
+    });
 
-    expect(helper.isCorrectLength('900101-1234')).toBe(true);
-});
-test('should return false when SSN has incorrect length', () => {
-const helper = new SSNHelper();
-expect(helper.isCorrectLength('12345')).toBe(false);
-});
+    test('rejects an SSN that is longer than 11 characters', () => {
+        expect(helper.isCorrectLength('900101-12345')).toBe(false);
+    });
 
-test('should return true when social security number has correct format', ()=> {
-    const helper = new SSNHelper(); 
-    expect(helper.isCorrectFormat('900101-1234')).toBe(true)
-})
+    test('accepts the expected YYMMDD-XXXX format', () => {
+        expect(helper.isCorrectFormat('900101-1234')).toBe(true);
+    });
 
-test('should return false when social security number does not have hyphen', () => {
-    const helper = new SSNHelper();
+    test('rejects an SSN without a hyphen', () => {
+        expect(helper.isCorrectFormat('9001011234')).toBe(false);
+    });
 
-    expect(helper.isCorrectFormat('9001011234')).toBe(false);
-});
+    test('accepts a valid month', () => {
+        expect(helper.isValidMonth('05')).toBe(true);
+    });
 
-test('should return false when social security number does not have hyphen', () => {
-    const helper = new SSNHelper();
+    test('rejects a month greater than 12', () => {
+        expect(helper.isValidMonth('13')).toBe(false);
+    });
 
-    expect(helper.isCorrectFormat('9001011234')).toBe(false);
-});
-   test('should return true when a valid month is accepted', ()=> {
-    const helper = new SSNHelper(); 
-    
-    expect(helper.isValidMonth('05')).toBe(true);
-});
+    test('rejects month zero', () => {
+        expect(helper.isValidMonth('00')).toBe(false);
+    });
 
-test('should return false when month is invalid', () => {
-    const helper = new SSNHelper();
+    test('accepts a valid day', () => {
+        expect(helper.isValidDay('15')).toBe(true);
+    });
 
-    expect(helper.isValidMonth('13')).toBe(false);
-});
+    test('accepts day 31', () => {
+        expect(helper.isValidDay('31')).toBe(true);
+    });
 
-test('should return true when day is valid', () => {
-  const helper = new SSNHelper();
+    test('rejects day 32', () => {
+        expect(helper.isValidDay('32')).toBe(false);
+    });
 
-  expect(helper.isValidDay('15')).toBe(true);
-});
+    test('rejects day zero', () => {
+        expect(helper.isValidDay('00')).toBe(false);
+    });
 
-test('should return false when day is invalid', () => {
-    const helper = new SSNHelper();
+    test('accepts a valid Luhn checksum', () => {
+        expect(helper.luhnisCorrect('900101-1239')).toBe(true);
+    });
 
-    expect(helper.isValidDay('32')).toBe(false);
-});
-
-test('should return true if luhn is correct', () => {
-    const helper = new SSNHelper();
-
-    expect(helper.luhnisCorrect('900101-1239')).toBe(true);
-});
-
-test('should return false if social security number has wrong number', () => {
-    const helper = new SSNHelper();
-
-    expect(helper.luhnisCorrect('900101-1238')).toBe(false);
-});
+    test('rejects an incorrect Luhn checksum', () => {
+        expect(helper.luhnisCorrect('900101-1238')).toBe(false);
+    });
 });

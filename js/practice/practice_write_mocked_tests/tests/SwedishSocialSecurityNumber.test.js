@@ -1,99 +1,112 @@
-import { SwedishSocialSecurityNumber } from '../src/correct/SwedishSocialSecurityNumber'; 
+import { SwedishSocialSecurityNumber } from '../src/correct/SwedishSocialSecurityNumber.js';
 import { jest } from '@jest/globals';
 
-
-
-//NOTE THESE TESTS SHOULD NOT BE DEPENDENT ON SSNHelper BUT USE MOCKING
-describe('SwedishSocialSecurityNumber Tests', () => {
+// These tests isolate SwedishSocialSecurityNumber from the real SSNHelper.
+describe('SwedishSocialSecurityNumber', () => {
     const mockHelper = {
-    isCorrectLength: jest.fn().mockReturnValue(true),
-    isCorrectFormat: jest.fn().mockReturnValue(true),
-    isValidMonth: jest.fn().mockReturnValue(true),
-    isValidDay: jest.fn().mockReturnValue(true),
-    luhnisCorrect: jest.fn().mockReturnValue(true)
-};
- beforeEach(() => {
+        isCorrectLength: jest.fn(),
+        isCorrectFormat: jest.fn(),
+        isValidMonth: jest.fn(),
+        isValidDay: jest.fn(),
+        luhnisCorrect: jest.fn()
+    };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
         mockHelper.isCorrectLength.mockReturnValue(true);
         mockHelper.isCorrectFormat.mockReturnValue(true);
         mockHelper.isValidMonth.mockReturnValue(true);
         mockHelper.isValidDay.mockReturnValue(true);
         mockHelper.luhnisCorrect.mockReturnValue(true);
-
-        jest.clearAllMocks();
     });
 
-    test('should return the correct year', () => {
-    const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+    test('returns the correct year', () => {
+        const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+        expect(ssn.getYear()).toBe('90');
+    });
 
-    expect(ssn.getYear()).toBe('90');
-});
+    test('returns the correct month', () => {
+        const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+        expect(ssn.getMonth()).toBe('01');
+    });
 
-test('should return the correct month', () => {
-    const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+    test('returns the correct day', () => {
+        const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+        expect(ssn.getDay()).toBe('01');
+    });
 
-    expect(ssn.getMonth()).toBe('01');
-});
+    test('returns the correct serial number', () => {
+        const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+        expect(ssn.getSerialNumber()).toBe('1234');
+    });
 
-test('should return the correct day', () => {
-    const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+    test('trims whitespace before storing the SSN', () => {
+        const ssn = new SwedishSocialSecurityNumber(' 900101-1234 ', mockHelper);
+        expect(ssn.getYear()).toBe('90');
+    });
 
-    expect(ssn.getDay()).toBe('01');
-});
+    test('throws when the length helper rejects the SSN', () => {
+        mockHelper.isCorrectLength.mockReturnValue(false);
+        expect(() => new SwedishSocialSecurityNumber('900101-1234', mockHelper))
+            .toThrow('To short, must be 11 characters');
+    });
 
-test('should return the correct serial number', () => {
-    const ssn = new SwedishSocialSecurityNumber('900101-1234', mockHelper);
+    test('throws when the format helper rejects the SSN', () => {
+        mockHelper.isCorrectFormat.mockReturnValue(false);
+        expect(() => new SwedishSocialSecurityNumber('900101-1234', mockHelper))
+            .toThrow('Incorrect format, must be: YYMMDD-XXXX');
+    });
 
-    expect(ssn.getSerialNumber()).toBe('1234');
-});
+    test('throws when the month helper rejects the month', () => {
+        mockHelper.isValidMonth.mockReturnValue(false);
+        expect(() => new SwedishSocialSecurityNumber('900101-1234', mockHelper))
+            .toThrow('Invalid month in SSN');
+    });
 
-test('should throw error when SSN is too short', () => {
-    mockHelper.isCorrectLength.mockReturnValue(false);
+    test('throws when the day helper rejects the day', () => {
+        mockHelper.isValidDay.mockReturnValue(false);
+        expect(() => new SwedishSocialSecurityNumber('900101-1234', mockHelper))
+            .toThrow('Invalid day in SSN');
+    });
 
-    expect(() => {
+    test('throws when the Luhn helper rejects the SSN', () => {
+        mockHelper.luhnisCorrect.mockReturnValue(false);
+        expect(() => new SwedishSocialSecurityNumber('900101-1234', mockHelper))
+            .toThrow("Invalid SSN according to Luhn's algorithm");
+    });
+
+    test('calls the length helper exactly once', () => {
         new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-    }).toThrow('To short, must be 11 characters');
-});
+        expect(mockHelper.isCorrectLength).toHaveBeenCalledTimes(1);
+    });
 
-test('should throw error when SSN has incorrect format', () => {
-    mockHelper.isCorrectFormat.mockReturnValue(false);
+    test('passes the trimmed SSN to the length helper', () => {
+        new SwedishSocialSecurityNumber(' 900101-1234 ', mockHelper);
+        expect(mockHelper.isCorrectLength).toHaveBeenCalledWith('900101-1234');
+    });
 
-    expect(() => {
+    test('passes the trimmed SSN to the format helper', () => {
+        new SwedishSocialSecurityNumber(' 900101-1234 ', mockHelper);
+        expect(mockHelper.isCorrectFormat).toHaveBeenCalledWith('900101-1234');
+    });
+
+    test('passes the month to the month helper', () => {
         new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-    }).toThrow('Incorrect format, must be: YYMMDD-XXXX');
-});
+        expect(mockHelper.isValidMonth).toHaveBeenCalledWith('01');
+    });
 
-test('should throw error when SSN has invalid month', () => {
-    mockHelper.isValidMonth.mockReturnValue(false);
-
-    expect(() => {
+    test('passes the day to the day helper', () => {
         new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-    }).toThrow('Invalid month in SSN');
-});
+        expect(mockHelper.isValidDay).toHaveBeenCalledWith('01');
+    });
 
-test('should throw error when SSN has invalid day', () => {
-    mockHelper.isValidDay.mockReturnValue(false);
+    test('passes the trimmed SSN to the Luhn helper', () => {
+        new SwedishSocialSecurityNumber(' 900101-1234 ', mockHelper);
+        expect(mockHelper.luhnisCorrect).toHaveBeenCalledWith('900101-1234');
+    });
 
-    expect(() => {
+    test('calls the Luhn helper exactly once', () => {
         new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-    }).toThrow('Invalid day in SSN');
-});
-
-test('should throw error when Luhn validation fails', () => {
-    mockHelper.luhnisCorrect.mockReturnValue(false);
-
-    expect(() => {
-        new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-    }).toThrow("Invalid SSN according to Luhn's algorithm");
-});
-
-test('should call isCorrectLength', () => {
-    new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-
-    expect(mockHelper.isCorrectLength).toHaveBeenCalled();
-});
-test('should call isCorrectLength exactly once', ()=>{
-    new SwedishSocialSecurityNumber('900101-1234', mockHelper);
-
-    expect(mockHelper.isCorrectLength).toHaveBeenCalledTimes(1);
-});
+        expect(mockHelper.luhnisCorrect).toHaveBeenCalledTimes(1);
+    });
 });
